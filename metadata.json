@@ -1,0 +1,6 @@
+{
+  "name": "AssetHub",
+  "description": "Premium Asset Portfolio Management Dashboard - System for Private Client Wealth Management",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

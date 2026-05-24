@@ -1,0 +1,457 @@
+import React, { useState, useEffect } from 'react';
+import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import axios from 'axios';
+import { AnimatePresence } from 'motion/react';
+import { Login } from './modules/auth/Login';
+import { Register } from './modules/auth/Register';
+import { PrivateRoute } from './modules/auth/PrivateRoute';
+import { PageTransition } from './components/PageTransition';
+import { DashboardSkeleton, TableSkeleton } from './components/SkeletonLoader';
+import { ScrollReveal } from './components/ScrollReveal';
+import { Sidebar } from './components/Sidebar';
+import { Header } from './components/Header';
+import { AUMChart, CashflowCard } from './components/ChartSection';
+import { SummaryStats } from './components/SummaryStats';
+import { AssetTable } from './components/AssetTable';
+import { FooterWidgets } from './components/FooterWidgets';
+import { DashboardFinancial } from './components/DashboardFinancial';
+
+// Import Asset Management Module subcomponents
+import { AssetList } from './components/AssetList';
+import { AssetFluctuation } from './components/AssetFluctuation';
+import { AssetDetail } from './components/AssetDetail';
+import { AssetExploitation } from './components/AssetExploitation';
+import { AssetPL } from './components/AssetPL';
+import { AssetOwnership } from './components/AssetOwnership';
+import { mockDetailedAssets, DetailedAsset } from './components/assetData';
+
+// Import Staff Module subcomponents and mock data
+import { StaffList } from './modules/staff/StaffList';
+import { StaffDetail } from './modules/staff/StaffDetail';
+import { StaffAdd } from './modules/staff/StaffAdd';
+import { CommissionHistory } from './modules/staff/CommissionHistory';
+import { PerformanceReport } from './modules/staff/PerformanceReport';
+import { mockStaffMembers, mockCommissionPayments, StaffMember, CommissionPayment } from './mock/staffData';
+
+// Import Client Module subcomponents
+import { ClientLayout } from './modules/clients/ClientLayout';
+import { ClientList } from './modules/clients/ClientList';
+import { ClientDetail } from './modules/clients/ClientDetail';
+import { ClientLegal } from './modules/clients/ClientLegal';
+import { ClientDecision } from './modules/clients/ClientDecision';
+
+// Import Reports Module components
+import { ReportLayout } from './modules/reports/ReportLayout';
+import { StaffPerformance } from './modules/reports/StaffPerformance';
+import { PortfolioReport } from './modules/reports/PortfolioReport';
+import { ClientReportCenter } from './modules/reports/ClientReportCenter';
+import { FinancialDeepReport } from './modules/reports/FinancialDeepReport';
+import { RevenueCostReport } from './modules/reports/RevenueCostReport';
+
+// Import Risk Module components
+import { RiskLayout } from './modules/risk/RiskLayout';
+import { EntityAnalysis } from './modules/risk/EntityAnalysis';
+import { EntityRiskDetail } from './modules/risk/EntityRiskDetail';
+import { RemediationPlan } from './modules/risk/RemediationPlan';
+import { RiskCenter } from './modules/risk/RiskCenter';
+import { PostRemediationReport } from './modules/risk/PostRemediationReport';
+
+// Import Vault Module components
+import { VaultLayout } from './modules/vault/VaultLayout';
+import { AllDocuments } from './modules/vault/AllDocuments';
+import { Contracts } from './modules/vault/Contracts';
+import { FinancialVouchers } from './modules/vault/FinancialVouchers';
+import { StoredReports } from './modules/vault/StoredReports';
+import { Trash } from './modules/vault/Trash';
+
+// Import Partners Module components
+import { PartnersLayout, PartnerList, AddPartner, Projects, PartnerReport } from './modules/partners';
+
+// Import Transactions Module components
+import { TransactionsLayout, AddExpense, AddRevenue, TransactionHistory } from './modules/transactions';
+
+// Database Mocking Models
+import { 
+  mockAssets, 
+  mockAUMData, 
+  mockCashflowData, 
+  mockSummaryStats 
+} from './data';
+
+export default function App() {
+  const location = useLocation();
+  const [activeMenu, setActiveMenu] = useState('dashboard-aum');
+  
+  // Custom Asset State to support adding new items dynamically
+  const [assetsState, setAssetsState] = useState<DetailedAsset[]>(mockDetailedAssets);
+  const [selectedDetailedAssetId, setSelectedDetailedAssetId] = useState<string>('ASSET-8829-VN');
+
+  // Custom Staff States for live modifications
+  const [staffList, setStaffList] = useState<StaffMember[]>(mockStaffMembers);
+  const [commissionPayments, setCommissionPayments] = useState<CommissionPayment[]>(mockCommissionPayments);
+  
+  // Theme state synced with localStorage
+  const [darkMode, setDarkMode] = useState<boolean>(() => {
+    const saved = localStorage.getItem('theme');
+    if (saved) return saved === 'dark';
+    return true; // Default to luxury dark mode
+  });
+
+  // Dynamic dashboard states loaded from Backend API
+  const [apiStatus, setApiStatus] = useState<'success' | 'loading' | 'fallback'>('loading');
+  const [isPageLoading, setIsPageLoading] = useState(true);
+
+  useEffect(() => {
+    setIsPageLoading(true);
+    const timer = setTimeout(() => {
+      setIsPageLoading(false);
+    }, 450); // Snappy high-end 450ms loading simulation
+    return () => clearTimeout(timer);
+  }, [location.pathname, activeMenu]);
+
+  const [dashboardData, setDashboardData] = useState<{
+    totalAum: number;
+    growthPct: number;
+    riskIndex: 'safe' | 'medium' | 'high';
+    riskScore: number;
+    assets: typeof mockAssets;
+  }>({
+    totalAum: mockSummaryStats.totalAUM,
+    growthPct: mockSummaryStats.aumGrowth,
+    riskIndex: mockSummaryStats.riskIndex,
+    riskScore: mockSummaryStats.riskScore,
+    assets: mockAssets
+  });
+
+  // Sync theme selection to document element and document body for persistent full-page background color
+  useEffect(() => {
+    if (darkMode) {
+      document.documentElement.classList.add('dark');
+      document.body.classList.add('dark');
+      document.body.style.backgroundColor = '#030712'; // Slate 950
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.classList.remove('dark');
+      document.body.classList.remove('dark');
+      document.body.style.backgroundColor = '#f8fafc'; // Slate 50
+      localStorage.setItem('theme', 'light');
+    }
+  }, [darkMode]);
+
+  // Handle Axios data retrieval with graceful fallback
+  useEffect(() => {
+    setApiStatus('loading');
+    
+    // Attempting to retrieve live summary information from the requested REST endpoint
+    axios.get('http://localhost:8080/api/dashboard/summary')
+      .then(response => {
+        const data = response.data;
+        if (data) {
+          const receivedTotalAum = typeof data.totalAum === 'number' ? data.totalAum : mockSummaryStats.totalAUM;
+          const receivedGrowthPct = typeof data.growthPct === 'number' ? data.growthPct : mockSummaryStats.aumGrowth;
+          const receivedRiskIndex = (data.riskIndex === 'safe' || data.riskIndex === 'medium' || data.riskIndex === 'high') ? data.riskIndex : mockSummaryStats.riskIndex;
+          
+          let calculatedRiskScore = mockSummaryStats.riskScore;
+          if (receivedRiskIndex === 'safe') calculatedRiskScore = 18;
+          else if (receivedRiskIndex === 'medium') calculatedRiskScore = 55;
+          else if (receivedRiskIndex === 'high') calculatedRiskScore = 85;
+
+          // Map assets array securely
+          let receivedAssets = mockAssets;
+          if (Array.isArray(data.topAssets)) {
+            receivedAssets = data.topAssets.map((a: any, index: number) => ({
+              id: a.id || `api-asset-${index}`,
+              name: a.name || `Tài sản ${index + 1}`,
+              type: a.type || 'Đầu tư liên kết',
+              value: typeof a.value === 'number' ? a.value : 100000,
+              performance: typeof a.performance === 'number' ? a.performance : 5.0,
+              manager: {
+                name: (a.manager && a.manager.name) || 'Chuyên viên AssetHub',
+                initials: (a.manager && a.manager.initials) || 'AH'
+              },
+              iconType: a.iconType || 'building'
+            }));
+          }
+
+          setDashboardData({
+            totalAum: receivedTotalAum,
+            growthPct: receivedGrowthPct,
+            riskIndex: receivedRiskIndex,
+            riskScore: calculatedRiskScore,
+            assets: receivedAssets
+          });
+          setApiStatus('success');
+        }
+      })
+      .catch(error => {
+        console.warn('Backend server http://localhost:8080/api/dashboard/summary is not currently online. Falling back to local offline financial engine for visual previews.', error.message);
+        setApiStatus('fallback');
+      });
+  }, []);
+
+  // Construct composite stats incorporating both live API values and mock secondary configurations
+  const statsToSend = {
+    ...mockSummaryStats,
+    totalAUM: dashboardData.totalAum,
+    aumGrowth: dashboardData.growthPct,
+    riskIndex: dashboardData.riskIndex,
+    riskScore: dashboardData.riskScore
+  };
+
+  const isAuthRoute = location.pathname === '/login' || location.pathname === '/register';
+
+  if (isAuthRoute) {
+    return (
+      <Routes>
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    );
+  }
+
+  return (
+    <PrivateRoute>
+      <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-800 dark:text-white flex font-sans selection:bg-[#0097A7] selection:text-white transition-colors duration-250">
+      {/* 1. Left docked navigation Sidebar */}
+      <Sidebar 
+        currentActive={activeMenu} 
+        onNavigate={(menuId) => setActiveMenu(menuId)} 
+      />
+
+      {/* 2. Right Canvas Content Container */}
+      <div className="flex-1 lg:pl-72 flex flex-col min-h-screen transition-all duration-350">
+        
+        {/* Main Content Pane */}
+        <main className="flex-grow p-6 md:p-10 max-w-7xl mx-auto w-full flex flex-col justify-between">
+          <div>
+            {/* Top Corporate search controls & notifications header with adaptive props */}
+            <Header 
+              title={
+                location.pathname.startsWith('/staff') ? 'Quản lý Nhân sự'
+                : location.pathname.startsWith('/clients') ? 'Thông tin Đối tác & Khách hàng'
+                : location.pathname.startsWith('/reports') ? 'Trung tâm Báo cáo Doanh nghiệp'
+                : location.pathname.startsWith('/risk') ? 'Hệ thống Quản trị Rủi ro'
+                : location.pathname.startsWith('/vault') ? 'Kho Lưu trữ Tài liệu Bảo mật'
+                : location.pathname.startsWith('/partners') ? 'Quản lý Mạng lưới Đối tác'
+                : location.pathname.startsWith('/transactions') ? 'Chi tiết Nhật ký Giao dịch'
+                : activeMenu === 'dashboard-financial' || activeMenu === 'financial'
+                ? 'Báo cáo Tài chính Tổng hợp' 
+                : activeMenu === 'dashboard-aum' || activeMenu === 'dashboard'
+                ? 'Tổng quan Tài sản AUM' 
+                : activeMenu === 'assets-list'
+                ? 'Danh mục Quản lý Tài sản'
+                : activeMenu === 'assets-fluctuation'
+                ? 'Định giá & Biến động Thị trường'
+                : activeMenu === 'assets-detail'
+                ? 'Đánh giá Chi tiết & Rủi ro'
+                : activeMenu === 'assets-exploitation'
+                ? 'Khai thác & Dự phóng Dòng tiền'
+                : activeMenu === 'assets-pl'
+                ? 'Quản lý Phân tích P&L'
+                : activeMenu === 'assets-ownership'
+                ? 'Cấu trúc Sở hữu tài sản'
+                : `${activeMenu.toUpperCase()} • ASSETHUB`
+              } 
+              darkMode={darkMode}
+              onToggleDarkMode={() => setDarkMode(!darkMode)}
+              apiStatus={apiStatus}
+            />
+
+            {/* Custom Interactive Module Router - Renders UI with AnimatePresence transitions */}
+            <AnimatePresence mode="wait">
+              {isPageLoading ? (
+                <PageTransition key="skeleton-loader-view">
+                  {activeMenu === 'dashboard-aum' || activeMenu === 'dashboard' || activeMenu === 'dashboard-financial' || activeMenu === 'financial' ? (
+                    <DashboardSkeleton />
+                  ) : (
+                    <TableSkeleton rows={6} />
+                  )}
+                </PageTransition>
+              ) : (
+                <PageTransition key={location.pathname + '-' + activeMenu}>
+                  <Routes>
+              {/* Staff Routes */}
+              <Route path="/staff" element={<Navigate to="/staff/list" replace />} />
+              <Route path="/staff/list" element={<StaffList staffList={staffList} />} />
+              <Route path="/staff/detail/:id" element={<StaffDetail staffList={staffList} />} />
+              <Route path="/staff/add" element={<StaffAdd onAddStaff={(newStaff) => setStaffList([newStaff, ...staffList])} />} />
+              <Route path="/staff/commission-history" element={<CommissionHistory paymentsList={commissionPayments} />} />
+              <Route path="/staff/performance-report" element={<PerformanceReport staffList={staffList} />} />
+
+              {/* Clients Routes */}
+              <Route path="/clients" element={<Navigate to="/clients/list" replace />} />
+              <Route path="/clients/list" element={<ClientList />} />
+              <Route path="/clients" element={<ClientLayout />}>
+                <Route path="detail/:id" element={<ClientDetail />} />
+                <Route path="legal/:id" element={<ClientLegal />} />
+                <Route path="decision/:id" element={<ClientDecision />} />
+              </Route>
+
+              {/* Reports (Báo cáo) Routes */}
+              <Route path="/reports" element={<Navigate to="/reports/staff-performance" replace />} />
+              <Route path="/reports" element={<ReportLayout />}>
+                <Route path="staff-performance" element={<StaffPerformance />} />
+                <Route path="portfolio" element={<PortfolioReport />} />
+                <Route path="client-center" element={<ClientReportCenter />} />
+                <Route path="financial-deep" element={<FinancialDeepReport />} />
+                <Route path="revenue-cost" element={<RevenueCostReport />} />
+              </Route>
+
+              {/* Risk (Quản lý rủi ro) Routes */}
+              <Route path="/risk" element={<Navigate to="/risk/entity-analysis" replace />} />
+              <Route path="/risk" element={<RiskLayout />}>
+                <Route path="entity-analysis" element={<EntityAnalysis />} />
+                <Route path="entity-detail/:id" element={<EntityRiskDetail />} />
+                <Route path="entity-detail" element={<EntityRiskDetail />} />
+                <Route path="remediation/:id" element={<RemediationPlan />} />
+                <Route path="remediation" element={<RemediationPlan />} />
+                <Route path="system-center" element={<RiskCenter />} />
+                <Route path="post-remediation-report" element={<PostRemediationReport />} />
+              </Route>
+
+              {/* Vault (Kho tài liệu) Routes */}
+              <Route path="/vault" element={<Navigate to="/vault/all" replace />} />
+              <Route path="/vault" element={<VaultLayout />}>
+                <Route path="all" element={<AllDocuments />} />
+                <Route path="contracts" element={<Contracts />} />
+                <Route path="financial" element={<FinancialVouchers />} />
+                <Route path="reports" element={<StoredReports />} />
+                <Route path="trash" element={<Trash />} />
+              </Route>
+
+              {/* Partners (Đối tác) Routes */}
+              <Route path="/partners" element={<Navigate to="/partners/list" replace />} />
+              <Route path="/partners" element={<PartnersLayout />}>
+                <Route path="list" element={<PartnerList />} />
+                <Route path="add" element={<AddPartner />} />
+                <Route path="projects" element={<Projects />} />
+                <Route path="reports" element={<PartnerReport />} />
+              </Route>
+
+              {/* Transactions (Giao dịch) Routes */}
+              <Route path="/transactions" element={<Navigate to="/transactions/history" replace />} />
+              <Route path="/transactions" element={<TransactionsLayout />}>
+                <Route path="history" element={<TransactionHistory />} />
+                <Route path="add-expense" element={<AddExpense />} />
+                <Route path="add-revenue" element={<AddRevenue />} />
+              </Route>
+
+              {/* Wildcard Fallback: State-based Dashboards & Assets Modules */}
+              <Route path="*" element={
+                activeMenu === 'dashboard-financial' || activeMenu === 'financial' ? (
+                  <DashboardFinancial darkMode={darkMode} />
+                ) : activeMenu === 'dashboard-aum' || activeMenu === 'dashboard' ? (
+                  <div className="space-y-6">
+                    
+                    {/* FIRST GRID ROW: Total AUM line curve + Risk index level charts */}
+                    <ScrollReveal>
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Left component: AUM Trend Composed Chart (Spans 2/3) */}
+                        <div className="lg:col-span-2">
+                          <AUMChart 
+                            aumData={mockAUMData} 
+                            totalAum={dashboardData.totalAum}
+                            growthPct={dashboardData.growthPct}
+                            darkMode={darkMode}
+                          />
+                        </div>
+
+                        {/* Right component: Risk and asset allocation gauges (Spans 1/3) */}
+                        <div className="lg:col-span-1">
+                          <SummaryStats stats={statsToSend} />
+                        </div>
+                      </div>
+                    </ScrollReveal>
+
+                    {/* SECOND GRID ROW: High Performance Assets List + Cashflow Panel */}
+                    <ScrollReveal delay={0.1}>
+                      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        {/* Left component: Asset grid catalog with custom performance (Spans 2/3) */}
+                        <div className="lg:col-span-2">
+                          <AssetTable assets={dashboardData.assets} />
+                        </div>
+
+                        {/* Right component: 6-month numerical cashflow block (Spans 1/3) */}
+                        <div className="lg:col-span-1">
+                          <CashflowCard cashflowData={mockCashflowData} darkMode={darkMode} />
+                        </div>
+                      </div>
+                    </ScrollReveal>
+
+                    {/* THIRD GRID ROW: Bottom footer widgets */}
+                    <ScrollReveal delay={0.2}>
+                      <FooterWidgets />
+                    </ScrollReveal>
+
+                  </div>
+                ) : activeMenu === 'assets' || activeMenu === 'assets-list' ? (
+                  <AssetList 
+                    darkMode={darkMode} 
+                    onSelectSubView={(viewId, assetId) => {
+                      setActiveMenu(viewId);
+                      if (assetId) setSelectedDetailedAssetId(assetId);
+                    }}
+                    assetsState={assetsState}
+                    onAddAsset={(newAsset) => setAssetsState([newAsset, ...assetsState])}
+                  />
+                ) : activeMenu === 'assets-fluctuation' ? (
+                  <AssetFluctuation darkMode={darkMode} assetsState={assetsState} />
+                ) : activeMenu === 'assets-detail' ? (
+                  <AssetDetail 
+                    darkMode={darkMode} 
+                    selectedAssetId={selectedDetailedAssetId}
+                    onBack={() => setActiveMenu('assets-list')} 
+                    assetsState={assetsState}
+                    onSelectSubView={(viewId, assetId) => {
+                      setActiveMenu(viewId);
+                      if (assetId) setSelectedDetailedAssetId(assetId);
+                    }}
+                  />
+                ) : activeMenu === 'assets-exploitation' ? (
+                  <AssetExploitation darkMode={darkMode} />
+                ) : activeMenu === 'assets-pl' ? (
+                  <AssetPL darkMode={darkMode} />
+                ) : activeMenu === 'assets-ownership' ? (
+                  <AssetOwnership darkMode={darkMode} />
+                ) : (
+                  /* Non-dashboard sub-view placeholders */
+                  <div className="flex flex-col items-center justify-center p-20 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl min-h-[500px] text-center transition-colors duration-250">
+                    <div className="w-16 h-16 rounded-2xl bg-[#0097A7]/10 flex items-center justify-center text-[#0097A7] mb-6 animate-pulse">
+                      <svg viewBox="0 0 24 24" className="w-8 h-8 fill-none stroke-current stroke-2">
+                        <circle cx="12" cy="12" r="10" />
+                        <path d="M12 16v-4" />
+                        <path d="M12 8h.01" />
+                      </svg>
+                    </div>
+                    <h2 className="text-xl font-bold text-slate-900 dark:text-white mb-2 uppercase tracking-wide">
+                      Phân mục &ldquo;{activeMenu}&rdquo; đang kết nối
+                    </h2>
+                    <p className="text-slate-550 dark:text-slate-400 text-sm max-w-md leading-relaxed">
+                      Giao diện dữ liệu chi tiết cho mục này đang được triển khai đồng bộ bảo mật. Vui lòng quay lại menu <strong className="text-[#0097A7]">Tài sản</strong> hoặc <strong className="text-[#0097A7]">Dashboard</strong> để lựa chọn phân tích dữ liệu mong muốn.
+                    </p>
+                  </div>
+                )
+              } />
+                  </Routes>
+                </PageTransition>
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* 3. Footer branding section with replaced corporate tags */}
+          <footer className="mt-16 pt-6 border-t border-slate-200 dark:border-slate-900 flex flex-col md:flex-row items-center justify-between gap-4 text-[10px] font-bold tracking-widest text-slate-400 dark:text-slate-500 uppercase">
+            <span>© 2024 ASSETHUB. ALL RIGHTS RESERVED.</span>
+            
+            <div className="flex items-center gap-6">
+              <a href="#legal" className="hover:text-slate-900 dark:hover:text-white transition-colors duration-200">LEGAL</a>
+              <a href="#privacy" className="hover:text-slate-900 dark:hover:text-white transition-colors duration-200">PRIVACY POLICY</a>
+              <a href="#terms" className="hover:text-slate-900 dark:hover:text-white transition-colors duration-200">TERMS OF SERVICE</a>
+            </div>
+          </footer>
+        </main>
+      </div>
+    </div>
+    </PrivateRoute>
+  );
+}
