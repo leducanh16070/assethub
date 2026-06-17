@@ -21,6 +21,8 @@ import { Document, ActivityLog, LegalStatus } from './types';
 import { initialDocuments, initialActivities, initialLegalStatuses } from './mockDocs';
 import { UploadModal } from './UploadModal';
 import { DocumentPreview } from './DocumentPreview';
+import api from '../../services/api';
+import { VaultForm } from './VaultForm';
 
 export const VaultLayout: React.FC = () => {
   const location = useLocation();
@@ -53,6 +55,21 @@ export const VaultLayout: React.FC = () => {
 
   // Download toast info block
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  const loadVaultDocs = async () => {
+    try {
+      const res = await api.get('/vault');
+      if (res.data && Array.isArray(res.data)) {
+        setDocuments(res.data);
+      }
+    } catch (e) {
+      console.error('Failed loading documents from server', e);
+    }
+  };
+
+  useEffect(() => {
+    loadVaultDocs();
+  }, []);
 
   useEffect(() => {
     localStorage.setItem('vault_docs', JSON.stringify(documents));
@@ -469,11 +486,14 @@ export const VaultLayout: React.FC = () => {
       </div>
 
       {/* Render modals outside layout hierarchies for overlay integrity */}
-      <UploadModal 
-        isOpen={isUploadOpen}
-        onClose={() => setIsUploadOpen(false)}
-        onUpload={handleUpload}
-      />
+      {isUploadOpen && (
+        <VaultForm
+          onClose={() => setIsUploadOpen(false)}
+          onSuccess={() => {
+            loadVaultDocs();
+          }}
+        />
+      )}
 
       <DocumentPreview 
         document={previewDoc}

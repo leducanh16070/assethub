@@ -38,3 +38,16 @@ export interface SummaryStats {
   nextMeeting: string;
   verificationStatus: number; // e.g. 98.2
 }
+
+export interface AssetMonthlyPNL {
+  id: string;
+  assetId: string;
+  month: string; // YYYY-MM-01
+  revenue: number;
+  expense: number;
+  profit: number; // auto-calculated
+  cashflow: number;
+  notes?: string;
+  createdAt?: string;
+  updatedAt?: string;
+}

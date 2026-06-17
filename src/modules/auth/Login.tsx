@@ -42,7 +42,14 @@ export const Login: React.FC = () => {
         setError('Tài khoản hoặc mật khẩu không chính xác. Thử lại với admin@assethub.com / admin123');
       }
     } catch (err: any) {
-      setError(err?.message || 'Có lỗi bất ngờ xảy ra trong quá trình kết nối.');
+      if (err.unactivated) {
+        setError(err?.message || 'Tài khoản chưa được kích hoạt. Đang chuyển hướng bạn sang trang nhận OTP...');
+        setTimeout(() => {
+          navigate(`/verify-email?email=${encodeURIComponent(err.email || email)}`);
+        }, 1500);
+      } else {
+        setError(err?.message || 'Có lỗi bất ngờ xảy ra trong quá trình kết nối.');
+      }
     } finally {
       setIsLoading(false);
     }
@@ -65,10 +72,10 @@ export const Login: React.FC = () => {
             className="inline-flex items-center justify-center p-3 rounded-2xl bg-[#0097A7] text-white shadow-lg mx-auto mb-4"
           >
             {/* Visual clean representation matching header concept */}
-            <span className="font-sans font-black text-xl tracking-tight uppercase">AH</span>
+            <span className="font-sans font-black text-xl tracking-tight uppercase">P</span>
           </motion.div>
           <h1 className="text-2xl font-black tracking-tight text-slate-900 dark:text-white font-sans">
-            ASSET HUB SYSTEM
+            PLUTUS SYSTEM
           </h1>
           <p className="text-xs text-slate-400 dark:text-slate-500 font-mono tracking-wider uppercase mt-1">
             Phân hệ Quản lý Tài chính Doanh nghiệp

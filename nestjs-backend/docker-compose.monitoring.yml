@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # --- 1. Prometheus Server (Collecting and storing metrics) ---
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: assethub_prometheus
+    restart: always
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=15d' # Store metrics for auditing up to 15 days
+      - '--web.console.libraries=/usr/share/prometheus/console_libraries'
+      - '--web.console.templates=/usr/share/prometheus/consoles'
+    ports:
+      - "9090:9090"
+    networks:
+      - assethub_network
+    depends_on:
+      - postgres-exporter
+
+  # --- 2. PostgreSQL Exporter (Scrapes DB and exposes standard metrics via port 9187) ---
+  postgres-exporter:
+    image: prometheuscommunity/postgres-exporter:v0.15.0
+    container_name: assethub_postgres_exporter
+    restart: always
+    environment:
+      # Connection URI string utilizing non-root production user parameters
+      DATA_SOURCE_NAME: "postgresql://${DB_USERNAME:-assethub_admin}:${DB_PASSWORD:-SuperSecurePassword2026!}@postgres_prod:5432/${DB_DATABASE:-assethub_prod}?sslmode=disable"
+    networks:
+      - assethub_network
+
+  # --- 3. Grafana Dashboard (Visualization platform) ---
+  grafana:
+    image: grafana/grafana:10.4.1
+    container_name: assethub_grafana
+    restart: always
+    ports:
+      - "3002:3000" # Mapped to 3002 to prevent local port 3000/3001 conflicts
+    environment:
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_ADMIN_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:-GrafanaTelemSecret2026!}
+      - GF_USERS_ALLOW_SIGN_UP=false
+    volumes:
+      - grafana_data:/var/lib/grafana
+      # Automate data-source injection for instant visual boot
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+    networks:
+      - assethub_network
+
+networks:
+  # Reference existing network established by the production service compose file
+  assethub_network:
+    name: nestjs-backend_assethub_network
+    external: true
+
+volumes:
+  prometheus_data:
+  grafana_data:

@@ -50,6 +50,9 @@ export interface ClientData {
   id: string; // e.g. "vinh-thinh", "elysium", "phi-long"
   name: string;
   code: string;
+  clientCode?: string;
+  taxCode?: string;
+  tax_code?: string;
   segment: 'ULTRA HIGH NET WORTH' | 'HIGH NET WORTH' | 'FAMILY OFFICE' | 'CORPORATE TRUST';
   description: string;
   aum: number;

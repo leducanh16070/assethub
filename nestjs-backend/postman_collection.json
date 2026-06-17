@@ -1,0 +1,358 @@
+{
+  "info": {
+    "_postman_id": "bf8c39e2-eb01-4475-8120-1b7787c80521",
+    "name": "Asset Hub Enterprise NestJS API Gateway Collection",
+    "description": "Granular end-to-end integration checklist for the production NestJS asset management core hub.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "1. Authentication API Gateway",
+      "item": [
+        {
+          "name": "POST Login credentials",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"admin@assethub.com\",\n  \"password\": \"admin123\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/auth/login",
+              "host": ["{{api_url}}"],
+              "path": ["auth", "login"]
+            },
+            "description": "Authenticates users via PostgreSQL password matching or AD LDAP protocols, returns access token (15m) and refresh token (7d)."
+          }
+        },
+        {
+          "name": "POST Refresh token",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refreshToken\": \"{{refresh_token_variable}}\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/auth/refresh",
+              "host": ["{{api_url}}"],
+              "path": ["auth", "refresh"]
+            }
+          }
+        },
+        {
+          "name": "POST SECURE Update Password",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"oldPassword\": \"admin123\",\n  \"newPassword\": \"SecureNewAdminP@ss90\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/auth/change-password",
+              "host": ["{{api_url}}"],
+              "path": ["auth", "change-password"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2. Users Management API",
+      "item": [
+        {
+          "name": "GET List Users",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/users",
+              "host": ["{{api_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "POST Create User Account",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Nguyễn Quốc Đại\",\n  \"email\": \"dai.nguyen@assethub.com\",\n  \"password\": \"pass123\",\n  \"roles\": [\"analyst\"]\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/users",
+              "host": ["{{api_url}}"],
+              "path": ["users"]
+            }
+          }
+        },
+        {
+          "name": "GET Grab User Claims Matrix",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/users/:id/permissions",
+              "host": ["{{api_url}}"],
+              "path": ["users", ":id", "permissions"],
+              "variable": [
+                { "key": "id", "value": "usr-admin-uuid" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. Projects & Portfolios API",
+      "item": [
+        {
+          "name": "GET List Projects",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/projects",
+              "host": ["{{api_url}}"],
+              "path": ["projects"]
+            }
+          }
+        },
+        {
+          "name": "POST Create Trust Project Portfolio",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"PROJ-HAIDANG-VAL\",\n  \"name\": \"Dự án Lâu đài Hải Đăng Trust\",\n  \"description\": \"Ủy thác khai thác dòng tiền và bảo hộ bất động sản mặt biển Phú Quốc.\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/projects",
+              "host": ["{{api_url}}"],
+              "path": ["projects"]
+            }
+          }
+        },
+        {
+          "name": "POST Assign staff to project",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": \"usr-analyst-1-uuid-here\",\n  \"roleInProject\": \"analyst\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/projects/:id/assign",
+              "host": ["{{api_url}}"],
+              "path": ["projects", ":id", "assign"],
+              "variable": [
+                { "key": "id", "value": "project-v-capital" }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Risk & Stress Testing Simulations",
+      "item": [
+        {
+          "name": "GET Aggregate Risk Dashboard Metrics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/risk/dashboard",
+              "host": ["{{api_url}}"],
+              "path": ["risk", "dashboard"]
+            },
+            "description": "Calculates Value at Risk (VaR 95%), portfolio-level DSCR, and aggregated LTV ratio values from the underwriter asset books."
+          }
+        },
+        {
+          "name": "POST Run Stress Testing Crisis Sandbox",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"assetMarkdownPercentage\": 20,\n  \"interestRatePremiumBasisPoints\": 250,\n  \"incomeDropPercentage\": 15,\n  \"macroScenario\": \"RECESSION\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/risk/simulate",
+              "host": ["{{api_url}}"],
+              "path": ["risk", "simulate"]
+            },
+            "description": "Applies a simulated macro scenario to instantly markdown valuations, compress NOI revenue collections, raise loan rates, and compare simulated LTV and DSCR against baseline thresholds."
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Banking Integrations Core",
+      "item": [
+        {
+          "name": "GET Query Bank Cash Balances",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/banking/balance",
+              "host": ["{{api_url}}"],
+              "path": ["banking", "balance"]
+            }
+          }
+        },
+        {
+          "name": "POST Settle Money Transfer Order (With Auditing Hooks)",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sourceAccountNumber\": \"19035678129011\",\n  \"destinationBankCode\": \"VCB\",\n  \"destinationAccountNumber\": \"0071000998811\",\n  \"destinationAccountName\": \"PHAM MINH KHANG\",\n  \"amount\": 150000000,\n  \"reference\": \"Thanh toan hop dong nhan su va loi nhuan co phan du an\",\n  \"otpPinCode\": \"889012\"\n}"
+            },
+            "url": {
+              "raw": "{{api_url}}/banking/transfer",
+              "host": ["{{api_url}}"],
+              "path": ["banking", "transfer"]
+            },
+            "description": "Initiates wire transfers. Executes a before-dispatch reconciliation hook to lock balance requirements and write status snapshot, fires API calls, settles balances, and writes after-settled reconciliation audits."
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Immutable Audit Trails",
+      "item": [
+        {
+          "name": "GET Paginate Compliance Audit Logs",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/audit?limit=20&skip=0",
+              "host": ["{{api_url}}"],
+              "path": ["audit"],
+              "query": [
+                { "key": "limit", "value": "20" },
+                { "key": "skip", "value": "0" }
+              ]
+            }
+          }
+        },
+        {
+          "name": "GET Export Audit CSV compliance log",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [{ "key": "token", "value": "{{access_token}}", "type": "string" }]
+            },
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/audit/export",
+              "host": ["{{api_url}}"],
+              "path": ["audit", "export"]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Health diagnostics",
+      "item": [
+        {
+          "name": "GET Container Health diagnostics",
+          "request": {
+            "method": "GET",
+            "url": {
+              "raw": "{{api_url}}/health",
+              "host": ["{{api_url}}"],
+              "path": ["health"]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "event": [
+    {
+      "listen": "prerequest",
+      "script": { "type": "text/javascript", "exec": [""] }
+    },
+    {
+      "listen": "test",
+      "script": { "type": "text/javascript", "exec": [""] }
+    }
+  ],
+  "variable": [
+    { "key": "api_url", "value": "http://localhost:3001/api/v1", "type": "string" },
+    { "key": "access_token", "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", "type": "string" },
+    { "key": "refresh_token_variable", "value": "eyJhb..." }
+  ]
+}

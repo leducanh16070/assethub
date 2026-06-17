@@ -1,0 +1,27 @@
+
+<svg width="1024" height="1024" viewBox="0 0 1024 1024" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- Solid White background for the card/canvas if needed, or transparent. The logo image is white background -->
+  <rect width="1024" height="1024" fill="#FFFFFF"/>
+  
+  <!-- Main Blue-Teal Square Container -->
+  <rect x="150" y="30" width="724" height="724" fill="#0097A7"/>
+  
+  <!-- White Stylized P rails inside the blue container -->
+  <g>
+    <!-- Outer white track curve (top semi-circle part) -->
+    <path d="M 500,105 C 690,105 810,225 810,405 C 810,585 690,705 500,705 H 350 V 625 H 500 C 640,625 730,535 730,405 C 730,275 640,185 500,185 L 150,185 V 105 Z" fill="#FFFFFF" />
+    
+    <!-- Middle white track curve -->
+    <path d="M 500,225 C 600,225 690,295 690,405 C 690,515 600,585 500,585 H 310 V 505 H 500 C 555,505 610,460 610,405 C 610,350 555,305 500,305 L 150,305 V 225 Z" fill="#FFFFFF" />
+    
+    <!-- Inner white track (smallest core curve) -->
+    <path d="M 500,345 C 550,345 570,365 570,405 C 570,445 550,465 500,465 H 270 V 425 H 500 C 510,425 515,415 515,405 C 515,395 510,385 500,385 L 150,385 V 345 Z" fill="#FFFFFF" />
+    
+    <!-- Vertical white lines on the left side of the P -->
+    <rect x="180" y="345" width="40" height="409" fill="#FFFFFF" />
+    <rect x="260" y="345" width="40" height="409" fill="#FFFFFF" />
+  </g>
+  
+  <!-- Text: P L U T U S -->
+  <text x="512" y="910" font-family="'Inter', 'Space Grotesk', 'Montserrat', sans-serif" font-size="94" font-weight="900" fill="#0097A7" letter-spacing="42" text-anchor="middle">PLUTUS</text>
+</svg>

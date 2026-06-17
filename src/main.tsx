@@ -6,11 +6,11 @@ import App from './App.tsx';
 import './index.css';
 
 createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+  // <StrictMode>
     <HashRouter>
       <AuthProvider>
         <App />
       </AuthProvider>
     </HashRouter>
-  </StrictMode>,
+  // </StrictMode>,
 );

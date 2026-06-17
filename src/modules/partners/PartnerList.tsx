@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useOutletContext, useNavigate } from 'react-router-dom';
 import { 
   Mail, 
@@ -17,9 +17,13 @@ import {
   HelpCircle,
   Trash2,
   X,
-  Plus
+  Plus,
+  Coins
 } from 'lucide-react';
 import { Partner, JointProject } from './types';
+import { PartnerForm } from './PartnerForm';
+import { Edit } from 'lucide-react';
+import api from '../../services/api';
 
 interface OutletContextType {
   partners: Partner[];
@@ -29,6 +33,7 @@ interface OutletContextType {
   onDeletePartner: (id: string) => void;
   onDeleteProject: (id: string) => void;
   onUpdateStatus: (id: string, status: Partner['status']) => void;
+  onReloadPartner: () => void;
 }
 
 export const PartnerList: React.FC = () => {
@@ -36,7 +41,8 @@ export const PartnerList: React.FC = () => {
     partners, 
     projects, 
     onDeletePartner, 
-    onUpdateStatus 
+    onUpdateStatus,
+    onReloadPartner
   } = useOutletContext<OutletContextType>();
 
   const navigate = useNavigate();
@@ -52,6 +58,37 @@ export const PartnerList: React.FC = () => {
 
   // Active detail modal partner
   const [selectedPartner, setSelectedPartner] = useState<Partner | null>(null);
+
+  // Partner calculations states
+  const [partnerCalculations, setPartnerCalculations] = useState<any[]>([]);
+  const [loadingPartnerCalcs, setLoadingPartnerCalcs] = useState(false);
+  const [partnerModalTab, setPartnerModalTab] = useState<'info' | 'commissions'>('info');
+
+  const fetchPartnerCalculations = async (partnerId: string) => {
+    setLoadingPartnerCalcs(true);
+    try {
+      const res = await api.get(`/commissions/calculations`, {
+        params: { recipient_id: partnerId, recipient_type: 'partner' }
+      });
+      if (Array.isArray(res.data)) {
+        setPartnerCalculations(res.data);
+      }
+    } catch (err) {
+      console.error('Error fetching partner calculations:', err);
+    } finally {
+      setLoadingPartnerCalcs(false);
+    }
+  };
+
+  useEffect(() => {
+    if (selectedPartner) {
+      fetchPartnerCalculations(selectedPartner.id);
+      setPartnerModalTab('info');
+    }
+  }, [selectedPartner]);
+
+  // Editing partner popup state
+  const [editingPartner, setEditingPartner] = useState<Partner | null>(null);
 
   // Dynamic statistics calculations
   const totalCount = partners.length;
@@ -284,6 +321,17 @@ export const PartnerList: React.FC = () => {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
+                            setEditingPartner(partner);
+                            setOpenMenuId(null);
+                          }}
+                          className="w-full text-left px-4 py-2 text-[11.5px] font-bold uppercase tracking-wide text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-910 flex items-center gap-2"
+                        >
+                          <Edit size={12} />
+                          <span>Sửa thông tin</span>
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
                             if (confirm(`Bạn có chắc chắn muốn ngừng liên kết với ${partner.name}?`)) {
                               onDeletePartner(partner.id);
                             }
@@ -306,6 +354,11 @@ export const PartnerList: React.FC = () => {
                   <h3 className="text-md font-black text-slate-900 dark:text-white tracking-wide group-hover:text-[#0097A7] dark:group-hover:text-teal-400 transition-colors uppercase">
                     {partner.name}
                   </h3>
+                  {(partner.taxCode || (partner as any).tax_code) && (
+                    <div className="text-[10px] text-[#0097A7] dark:text-teal-400 font-mono font-bold mt-1">
+                      MST: {partner.taxCode || (partner as any).tax_code}
+                    </div>
+                  )}
                   <span className="text-[10px] text-slate-400 dark:text-slate-500 font-bold uppercase tracking-wider block mt-0.5">
                     {partner.description.split(',')[0]}
                   </span>
@@ -420,8 +473,8 @@ export const PartnerList: React.FC = () => {
 
       {/* 6. Partner Detail Modal */}
       {selectedPartner && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-915 border border-slate-250 dark:border-slate-800 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-915 border border-slate-250 dark:border-slate-800 rounded-3xl w-full max-w-xl overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
             
             {/* Header info card background decoration block */}
             <div className="p-6 bg-slate-50 dark:bg-slate-905 border-b border-slate-200/50 dark:border-slate-800/40 flex justify-between items-start">
@@ -445,58 +498,156 @@ export const PartnerList: React.FC = () => {
             {/* Modal Body */}
             <div className="p-6 space-y-6">
               
-              <div className="space-y-2">
-                <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block">Mô tả định vị liên kết</span>
-                <p className="text-xs text-slate-700 dark:text-slate-350 leading-relaxed bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200/50 dark:border-slate-800/20 shadow-inner">
-                  {selectedPartner.description}
-                </p>
+              {/* Tabs selector */}
+              <div className="flex border-b border-slate-200 dark:border-slate-850 pb-2 gap-2">
+                <button
+                  onClick={() => setPartnerModalTab('info')}
+                  className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer ${
+                    partnerModalTab === 'info'
+                      ? 'bg-slate-900 text-white dark:bg-slate-800 dark:text-white'
+                      : 'text-slate-400 hover:text-slate-700 dark:hover:text-slate-200'
+                  }`}
+                >
+                  Thông tin chung
+                </button>
+                <button
+                  onClick={() => setPartnerModalTab('commissions')}
+                  className={`px-4 py-2 text-xs font-black uppercase tracking-wider rounded-xl transition-all flex items-center gap-1.5 cursor-pointer ${
+                    partnerModalTab === 'commissions'
+                      ? 'bg-[#0097A7] text-white'
+                      : 'text-slate-400 hover:text-[#0097A7]'
+                  }`}
+                >
+                  Báo cáo hoa hồng (Engine)
+                </button>
               </div>
 
-              {/* Status and core metrics */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-150 dark:border-slate-800/40 rounded-xl space-y-1">
-                  <span className="text-[9px] font-black text-slate-400 block uppercase">Trạng thái</span>
-                  <span className={`px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-widest rounded inline-block ${getStatusBadgeStyle(selectedPartner.status)}`}>
-                    {selectedPartner.status}
-                  </span>
-                </div>
-
-                <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-150 dark:border-slate-800/40 rounded-xl space-y-1">
-                  <span className="text-[9px] font-black text-slate-400 block uppercase">Tiến trình liên kết</span>
-                  <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
-                    {selectedPartner.progress || 0}% Hoàn thành
-                  </span>
-                </div>
-              </div>
-
-              {/* Quick Contact Box */}
-              <div className="space-y-3.5 border-t border-slate-150 dark:border-slate-800/60 pt-4">
-                <span className="text-[9px] font-black text-slate-400 block uppercase tracking-wider">Thông tin liên hệ kỹ thuật</span>
-                
-                <div className="space-y-2.5 text-xs">
-                  <div className="flex items-center gap-3">
-                    <Mail size={13} className="text-slate-400" />
-                    <span className="font-bold">Địa chỉ email:</span>
-                    <a href={`mailto:${selectedPartner.email}`} className="text-[#0097A7] dark:text-teal-400 hover:underline">
-                      {selectedPartner.email}
-                    </a>
+              {partnerModalTab === 'info' ? (
+                <>
+                  <div className="space-y-2">
+                    <span className="text-[9px] font-black text-slate-400 dark:text-slate-500 uppercase tracking-widest block">Mô tả định vị liên kết</span>
+                    <p className="text-xs text-slate-700 dark:text-slate-350 leading-relaxed bg-slate-50 dark:bg-slate-900/50 p-4 rounded-xl border border-slate-200/50 dark:border-slate-800/20 shadow-inner">
+                      {selectedPartner.description}
+                    </p>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <Phone size={13} className="text-slate-400" />
-                    <span className="font-bold">Số điện thoại:</span>
-                    <span className="text-slate-600 dark:text-slate-300">{selectedPartner.phone || "Chưa thiết lập"}</span>
+                  {/* Status and core metrics */}
+                  <div className="grid grid-cols-2 gap-4">
+                    <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-150 dark:border-slate-800/40 rounded-xl space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 block uppercase">Trạng thái</span>
+                      <span className={`px-2.5 py-0.5 text-[9px] font-extrabold uppercase tracking-widest rounded inline-block ${getStatusBadgeStyle(selectedPartner.status)}`}>
+                        {selectedPartner.status}
+                      </span>
+                    </div>
+
+                    <div className="p-4 bg-slate-50/50 dark:bg-slate-900/30 border border-slate-150 dark:border-slate-800/40 rounded-xl space-y-1">
+                      <span className="text-[9px] font-black text-slate-400 block uppercase">Tiến trình liên kết</span>
+                      <span className="text-sm font-extrabold text-slate-900 dark:text-white block">
+                        {selectedPartner.progress || 0}% Hoàn thành
+                      </span>
+                    </div>
                   </div>
 
-                  <div className="flex items-center gap-3">
-                    <Globe size={13} className="text-slate-400" />
-                    <span className="font-bold">Trang Web công ty:</span>
-                    <a href={selectedPartner.website} target="_blank" rel="noreferrer" className="text-[#0097A7] dark:text-teal-400 hover:underline">
-                      {selectedPartner.website || "Chưa thiết lập"}
-                    </a>
+                  {/* Quick Contact Box */}
+                  <div className="space-y-3.5 border-t border-slate-150 dark:border-slate-800/60 pt-4">
+                    <span className="text-[9px] font-black text-slate-400 block uppercase tracking-wider">Thông tin liên hệ kỹ thuật</span>
+                    
+                    <div className="space-y-2.5 text-xs">
+                      <div className="flex items-center gap-3">
+                        <Mail size={13} className="text-slate-400" />
+                        <span className="font-bold">Địa chỉ email:</span>
+                        <a href={`mailto:${selectedPartner.email}`} className="text-[#0097A7] dark:text-teal-400 hover:underline">
+                          {selectedPartner.email}
+                        </a>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <Phone size={13} className="text-slate-400" />
+                        <span className="font-bold">Số điện thoại:</span>
+                        <span className="text-slate-600 dark:text-slate-300">{selectedPartner.phone || "Chưa thiết lập"}</span>
+                      </div>
+
+                      <div className="flex items-center gap-3">
+                        <Globe size={13} className="text-slate-400" />
+                        <span className="font-bold">Trang Web công ty:</span>
+                        <a href={selectedPartner.website} target="_blank" rel="noreferrer" className="text-[#0097A7] dark:text-teal-400 hover:underline">
+                          {selectedPartner.website || "Chưa thiết lập"}
+                        </a>
+                      </div>
+                    </div>
                   </div>
+                </>
+              ) : (
+                <div className="space-y-4 animate-fadeIn">
+                  <span className="text-[10px] font-black text-[#0097A7] block uppercase tracking-widest mb-2">QUYẾT TOÁN TỰ ĐỘNG ENGINE</span>
+
+                  {loadingPartnerCalcs ? (
+                    <div className="py-12 text-center text-xs text-slate-450 font-mono tracking-wider">
+                      Đang đồng bộ quyết toán từ sổ cái...
+                    </div>
+                  ) : partnerCalculations.length > 0 ? (
+                    <div className="space-y-4">
+                      {/* Mini Stats */}
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="p-3 bg-emerald-500/5 border border-emerald-500/20 rounded-xl">
+                          <span className="text-[9px] text-slate-400 font-bold uppercase block">Đã chi trả</span>
+                          <strong className="text-sm font-black text-emerald-605 dark:text-emerald-400 font-mono block mt-1">
+                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                              partnerCalculations.filter(c => c.status === 'paid').reduce((sum, c) => sum + Number(c.calculated_amount), 0)
+                            )}
+                          </strong>
+                        </div>
+                        <div className="p-3 bg-amber-500/5 border border-amber-500/20 rounded-xl">
+                          <span className="text-[9px] text-slate-400 font-bold uppercase block">Chờ quyết toán</span>
+                          <strong className="text-sm font-black text-amber-606 dark:text-amber-400 font-mono block mt-1">
+                            {new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(
+                              partnerCalculations.filter(c => c.status !== 'paid').reduce((sum, c) => sum + Number(c.calculated_amount), 0)
+                            )}
+                          </strong>
+                        </div>
+                      </div>
+
+                      {/* Calculations List */}
+                      <div className="space-y-3 max-h-[350px] overflow-y-auto pr-1">
+                        {partnerCalculations.map((calc) => (
+                          <div 
+                            key={calc.id}
+                            className="p-3.5 bg-slate-50 dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl space-y-2.5 hover:border-teal-500/33 transition-all text-left"
+                          >
+                            <div className="flex justify-between items-center">
+                              <span className="text-[10px] font-black text-slate-805 dark:text-slate-250 font-mono uppercase bg-white dark:bg-slate-950 px-2.5 py-1 rounded-lg border border-slate-200 dark:border-slate-800">
+                                Kỳ {calc.period}
+                              </span>
+                              <span className={`text-[9px] font-extrabold uppercase px-2 py-0.5 rounded ${
+                                calc.status === 'paid' 
+                                  ? 'bg-emerald-500/10 text-emerald-500' 
+                                  : 'bg-amber-500/10 text-amber-500'
+                              }`}>
+                                {calc.status === 'paid' ? 'Đã chi trả' : 'Chờ đối soát'}
+                              </span>
+                            </div>
+
+                            <div className="p-2.5 bg-white dark:bg-slate-950 rounded-lg space-y-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                              <div className="flex justify-between">
+                                <span>Giá trị hạch toán:</span>
+                                <strong className="text-slate-900 dark:text-white font-mono">{new Intl.NumberFormat('vi-VN', { style: 'currency', currency: 'VND' }).format(calc.calculated_amount)}</strong>
+                              </div>
+                              <div className="flex justify-between border-t border-slate-100 dark:border-slate-850 pt-1 mt-1">
+                                <span>Áp quy tắc:</span>
+                                <span className="text-teal-650 dark:text-teal-400 font-bold uppercase">{calc.rule_name || 'Revenue share'}</span>
+                              </div>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="py-10 text-center bg-slate-50 dark:bg-slate-905 border border-slate-200 dark:border-slate-800 rounded-2xl">
+                      <p className="text-slate-400 text-xs font-semibold">Chưa phát hiện quyết toán hoa hồng từ Engine cho đối tác này.</p>
+                    </div>
+                  )}
                 </div>
-              </div>
+              )}
 
             </div>
 
@@ -512,6 +663,17 @@ export const PartnerList: React.FC = () => {
 
           </div>
         </div>
+      )}
+
+      {/* Editing Partner Modal */}
+      {editingPartner && (
+        <PartnerForm
+          initialData={editingPartner}
+          onSuccess={() => {
+            if (onReloadPartner) onReloadPartner();
+          }}
+          onClose={() => setEditingPartner(null)}
+        />
       )}
 
     </div>

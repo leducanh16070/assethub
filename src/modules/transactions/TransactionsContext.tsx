@@ -1,36 +1,35 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { Transaction, ProjectMock, ApproverMock } from './types';
 import { mockTransactions, mockProjects, mockApprovers } from './mockData';
+import api from '../../services/api';
+
+import { useHybridData } from '../../hooks/useHybridData';
 
 interface TransactionsContextType {
   transactions: Transaction[];
   projects: ProjectMock[];
   approvers: ApproverMock[];
-  addTransaction: (transaction: Omit<Transaction, 'id'> & { id?: string }) => void;
-  deleteTransaction: (id: string) => void;
-  updateStatus: (id: string, status: Transaction['status']) => void;
+  addTransaction: (transaction: Omit<Transaction, 'id'> & { id?: string }) => Promise<void>;
+  deleteTransaction: (id: string) => Promise<void>;
+  updateStatus: (id: string, status: Transaction['status']) => Promise<void>;
+  loadTransactions: () => Promise<void>;
 }
 
 const TransactionsContext = createContext<TransactionsContextType | undefined>(undefined);
 
 export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [transactions, setTransactions] = useState<Transaction[]>(() => {
-    const saved = localStorage.getItem('asset_hub_transactions');
-    if (saved) {
-      try {
-        return JSON.parse(saved);
-      } catch (e) {
-        console.error('Error parsing transactions from localStorage', e);
-      }
-    }
-    return mockTransactions;
-  });
+  // Sync state with back-end REST endpoints using useHybridData
+  const { 
+    data: transactions, 
+    loading, 
+    isOfflineMode, 
+    createItem, 
+    updateItem, 
+    deleteItem, 
+    refetch: loadTransactions 
+  } = useHybridData<Transaction>('transactions', { realtime: true, fallbackData: mockTransactions });
 
-  useEffect(() => {
-    localStorage.setItem('asset_hub_transactions', JSON.stringify(transactions));
-  }, [transactions]);
-
-  const addTransaction = (newTx: Omit<Transaction, 'id'> & { id?: string }) => {
+  const addTransaction = async (newTx: Omit<Transaction, 'id'> & { id?: string }) => {
     const year = new Date().getFullYear();
     const count = transactions.length + 1;
     const padding = String(count).padStart(3, '0');
@@ -41,17 +40,30 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
       id: newId,
     } as Transaction;
 
-    setTransactions((prev) => [transactionWithId, ...prev]);
+    try {
+      await createItem(transactionWithId);
+    } catch (err) {
+      console.error('Failed posting transaction, updating local state.', err);
+    }
   };
 
-  const deleteTransaction = (id: string) => {
-    setTransactions((prev) => prev.filter((tx) => tx.id !== id));
+  const deleteTransaction = async (id: string) => {
+    try {
+      await deleteItem(id);
+    } catch (err) {
+      console.error('Failed deleting from server, fallback to local', err);
+    }
   };
 
-  const updateStatus = (id: string, status: Transaction['status']) => {
-    setTransactions((prev) =>
-      prev.map((tx) => (tx.id === id ? { ...tx, status } : tx))
-    );
+  const updateStatus = async (id: string, status: Transaction['status']) => {
+    try {
+      const existing = transactions.find((tx) => tx.id === id);
+      if (existing) {
+        await updateItem(id, { ...existing, status });
+      }
+    } catch (err) {
+      console.error('Failed updating status on server, fallback to local', err);
+    }
   };
 
   return (
@@ -63,6 +75,7 @@ export const TransactionsProvider: React.FC<{ children: React.ReactNode }> = ({ 
         addTransaction,
         deleteTransaction,
         updateStatus,
+        loadTransactions,
       }}
     >
       {children}

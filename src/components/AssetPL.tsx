@@ -231,7 +231,7 @@ export const AssetPL: React.FC<AssetPLProps> = ({
               </h3>
 
               <div className="h-[250px] w-full">
-                <ResponsiveContainer width="100%" height="100%">
+                <ResponsiveContainer width="100%" height={250}>
                   <BarChart data={doubleChartData} margin={{ top: 0, right: 0, left: -20, bottom: 0 }}>
                     <CartesianGrid strokeDasharray="3 3" stroke={gridColor} vertical={false} />
                     <XAxis dataKey="name" stroke={labelColor} fontSize={10} tickLine={false} axisLine={false} />

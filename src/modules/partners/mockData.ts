@@ -57,7 +57,7 @@ export const initialPartners: Partner[] = [
     phone: "+84 24 3975 4400",
     website: "https://vanguard-labs.dev",
     status: "Đang hoạt động",
-    project: "Phát triển Hệ thống Core Asset Hub",
+    project: "Phát triển Hệ thống Core Plutus",
     description: "Đơn vị gia công phần mềm chất lượng cao, chuyên cung cấp hạ tầng hạ tầng đám mây phân tán.",
     progress: 60
   },

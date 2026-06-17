@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import { useTransactions } from './TransactionsContext';
 import { Transaction } from './types';
 import { StickyBar } from '../../components/StickyBar';
+import { ExportButton } from '../../components/common/ExportButton';
+import { TransactionForm } from './TransactionForm';
 import { 
   Search, 
   Filter, 
@@ -21,7 +23,8 @@ import {
 } from 'lucide-react';
 
 export const TransactionHistory: React.FC = () => {
-  const { transactions, projects, updateStatus, deleteTransaction } = useTransactions();
+  const { transactions, projects, updateStatus, deleteTransaction, addTransaction, loadTransactions } = useTransactions();
+  const [showFormModal, setShowFormModal] = useState(false);
 
   // Filter conditions
   const [searchTerm, setSearchTerm] = useState('');
@@ -184,6 +187,16 @@ export const TransactionHistory: React.FC = () => {
         }
         filtersSlot={
           <div className="flex flex-wrap items-center gap-2">
+            <ExportButton 
+              reportType="transactions" 
+              filters={{ search: searchTerm, type: typeFilter, status: statusFilter }} 
+            />
+            <button
+              onClick={() => setShowFormModal(true)}
+              className="px-3 py-1.5 rounded-xl bg-teal-600 hover:bg-teal-500 text-white text-[11px] font-black uppercase tracking-wider flex items-center gap-1 transition-all cursor-pointer shadow-sm shadow-teal-500/10 whitespace-nowrap"
+            >
+              + Giao dịch mới
+            </button>
             {/* Type selector option */}
             <select
               value={typeFilter}
@@ -224,6 +237,16 @@ export const TransactionHistory: React.FC = () => {
           </div>
         }
       />
+
+      {showFormModal && (
+        <TransactionForm
+          onSuccess={() => {
+            loadTransactions();
+            triggerToast("Đăng bộ giao dịch mới lên hệ thống thành công. Đang chờ phê duyệt từ phòng Treasury.");
+          }}
+          onClose={() => setShowFormModal(false)}
+        />
+      )}
 
       {toastMessage && (
         <div className="bg-slate-900 dark:bg-slate-900 text-white dark:text-teal-300 border border-[#0097A7]/30 p-4 rounded-xl text-xs flex items-center justify-between shadow-lg animate-fadeIn">

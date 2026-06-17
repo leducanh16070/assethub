@@ -4,7 +4,7 @@ import { useAuth } from '../../context/AuthContext';
 
 interface PrivateRouteProps {
   children: React.ReactNode;
-  allowedRoles?: Array<'admin' | 'user'>;
+  allowedRoles?: Array<'admin' | 'hr' | 'project_manager' | 'analyst' | 'viewer'>;
 }
 
 export const PrivateRoute: React.FC<PrivateRouteProps> = ({ children, allowedRoles }) => {

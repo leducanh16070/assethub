@@ -1,0 +1,35 @@
+<svg viewBox="0 0 350 72" width="100%" height="100%" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <!-- Linear gradient for Plutus logo text and decorative touches if needed -->
+    <linearGradient id="plutus-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#0097A7" />
+      <stop offset="100%" stop-color="#006064" />
+    </linearGradient>
+  </defs>
+
+  <!-- Left Side: Icon -->
+  <g transform="translate(6, 9)">
+    <!-- Brand Square Base in Teal #0097A7 -->
+    <rect x="0" y="0" width="54" height="54" rx="6" fill="#0097A7" />
+    
+    <!-- White stylized P inside -->
+    <g transform="scale(0.06) translate(60, 60)">
+      <!-- Outer curved rail -->
+      <path d="M 500,105 C 690,105 810,225 810,405 C 810,585 690,705 500,705 H 350 V 625 H 500 C 640,625 730,535 730,405 C 730,275 640,185 500,185 L 150,185 V 105 Z" fill="#FFFFFF" />
+      <!-- Middle curved rail -->
+      <path d="M 500,225 C 600,225 690,295 690,405 C 690,515 600,585 500,585 H 310 V 505 H 500 C 555,505 610,460 610,405 C 610,350 555,305 500,305 L 150,305 V 225 Z" fill="#FFFFFF" />
+      <!-- Inner curved rail -->
+      <path d="M 500,345 C 550,345 570,365 570,405 C 570,445 550,465 500,465 H 270 V 425 H 500 C 510,425 515,415 515,405 C 515,395 510,385 500,385 L 150,385 V 345 Z" fill="#FFFFFF" />
+      <!-- Vertical lines inside -->
+      <rect x="180" y="345" width="40" height="409" fill="#FFFFFF" />
+      <rect x="260" y="345" width="40" height="409" fill="#FFFFFF" />
+    </g>
+  </g>
+
+  <!-- Right Side: Graphic Typography -->
+  <!-- "PLUTUS" -->
+  <text x="80" y="44" font-family="'Inter', 'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="34" font-weight="900" fill="url(#plutus-gradient)" letter-spacing="1">PLUTUS</text>
+  
+  <!-- Subtitle -->
+  <text x="81" y="59" font-family="'Inter', 'Space Grotesk', system-ui, -apple-system, sans-serif" font-size="9" font-weight="700" fill="#0097A7" letter-spacing="4.8" opacity="0.95">ENTERPRISE CORE</text>
+</svg>

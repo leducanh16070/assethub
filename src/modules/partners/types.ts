@@ -2,6 +2,7 @@ export interface Partner {
   id: string;
   name: string;
   type: 'Tài chính' | 'Công nghệ' | 'Pháp lý';
+  taxCode?: string;
   email: string;
   phone?: string;
   website?: string;

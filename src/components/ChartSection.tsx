@@ -2,6 +2,7 @@ import React from 'react';
 import { Area, Bar, ComposedChart, ResponsiveContainer, XAxis, Tooltip, BarChart } from 'recharts';
 import { MonthlyAUM, CashflowData } from '../types';
 import { TrendingUp } from 'lucide-react';
+import { AnimatedCounter } from './common/AnimatedCounter';
 
 interface AUMChartProps {
   aumData: MonthlyAUM[];
@@ -55,7 +56,7 @@ export const AUMChart: React.FC<AUMChartProps> = ({ aumData, totalAum, growthPct
             </span>
             <div className="flex items-baseline gap-3">
               <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-                {formatCurrency(displayTotalAum)}
+                <AnimatedCounter value={displayTotalAum} prefix="$" suffix="" />
               </span>
               <div className="flex items-center gap-1 text-[11px] font-extrabold text-emerald-500 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
                 <TrendingUp size={11} />
@@ -158,7 +159,7 @@ export const CashflowCard: React.FC<CashflowCardProps> = ({ cashflowData, darkMo
 
         <div className="flex items-baseline justify-between mb-6">
           <span className="text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-            $145,200
+            <AnimatedCounter value={145200} prefix="$" suffix="" />
           </span>
           <span className="text-[10px] font-extrabold text-[#0097A7] bg-[#0097A7]/10 px-2.5 py-0.5 rounded border border-[#0097A7]/20">
             +5.2% vs Kỳ trước

@@ -1,0 +1,22 @@
+global:
+  scrape_interval: 15s     # How frequently to scrape targets by default
+  evaluation_interval: 15s # How frequently to evaluate rules
+
+scrape_configs:
+  # --- 1. Scrape metrics from the NestJS Application ---
+  - job_name: 'nestjs-app'
+    metrics_path: '/metrics'
+    scrape_interval: 5s # High-frequency scraping for API tracking
+    static_configs:
+      - targets: ['backend:3001']
+        labels:
+          environment: 'production'
+          service: 'core-backend'
+
+  # --- 2. Scrape database level performance indicators via postgres_exporter ---
+  - job_name: 'postgres-db'
+    static_configs:
+      - targets: ['postgres-exporter:9187']
+        labels:
+          environment: 'production'
+          service: 'database'

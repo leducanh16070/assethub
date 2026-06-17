@@ -29,6 +29,9 @@ import {
   Pie, 
   Cell 
 } from 'recharts';
+import { MetricCard } from './common/MetricCard';
+import { AnimatedCounter } from './common/AnimatedCounter';
+import { Sparkline } from './charts/Sparkline';
 
 interface DashboardFinancialProps {
   darkMode: boolean;
@@ -164,105 +167,53 @@ export const DashboardFinancial: React.FC<DashboardFinancialProps> = ({ darkMode
 
       {/* 2. Grid containing 4 core premium KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-        {/* KPI 1: Total AUM */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-xl relative overflow-hidden group hover:border-[#0097A7]/40 dark:hover:border-[#0097A7]/40 transition-all duration-300">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-[#0097A7]" />
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-              TỔNG TÀI SẢN QUẢN LÝ
-            </span>
-            <div className="p-2 rounded-xl bg-[#0097A7]/5 text-[#0097A7] border border-[#0097A7]/10">
-              <Briefcase size={15} />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-              $14.2B
-            </span>
-            <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              <span className="text-emerald-500 flex items-center font-bold">
-                <ArrowUpRight size={12} />
-                +14.8%
-              </span>
-              <span>so với năm ngoái</span>
-            </div>
-          </div>
-        </div>
+        <MetricCard
+          title="TỔNG TÀI SẢN QUẢN LÝ"
+          value={14.2}
+          change="+14.8%"
+          changeType="increase"
+          changeLabel="so với năm ngoái"
+          icon={Briefcase}
+          prefix="$"
+          suffix="B"
+          tooltip="Tổng quy mô các tài sản/dự án đang quản lý trực tiếp và liên kết trong và ngoài nước."
+        />
 
-        {/* KPI 2: Net Revenue */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-xl relative overflow-hidden group hover:border-emerald-500/40 dark:hover:border-emerald-500/40 transition-all duration-300">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-emerald-500" />
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-              DOANH THU THUẦN
-            </span>
-            <div className="p-2 rounded-xl bg-emerald-500/5 text-emerald-500 border border-emerald-500/10">
-              <TrendingUp size={15} />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-              $842.5M
-            </span>
-            <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              <span className="text-emerald-500 flex items-center font-bold">
-                <ArrowUpRight size={12} />
-                +8.2%
-              </span>
-              <span>tháng này</span>
-            </div>
-          </div>
-        </div>
+        <MetricCard
+          title="DOANH THU THUẦN"
+          value={842.5}
+          change="+8.2%"
+          changeType="increase"
+          changeLabel="tháng này"
+          icon={TrendingUp}
+          prefix="$"
+          suffix="M"
+          tooltip="Tổng doanh thu sau thuế từ tất cả các kênh ủy thác và lợi tức cổ phần liên danh."
+        />
 
-        {/* KPI 3: Total Expenses */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-xl relative overflow-hidden group hover:border-rose-500/30 dark:hover:border-rose-500/30 transition-all duration-300">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-rose-500" />
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-              TỔNG CHI PHÍ
-            </span>
-            <div className="p-2 rounded-xl bg-rose-500/5 text-rose-500 border border-rose-500/10">
-              <TrendingDown size={15} />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-              $310.2M
-            </span>
-            <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              <span className="text-amber-500 flex items-center font-bold">
-                <ArrowUpRight size={12} />
-                +4.1%
-              </span>
-              <span>tăng nhẹ so với dự kiến</span>
-            </div>
-          </div>
-        </div>
+        <MetricCard
+          title="TỔNG CHI PHÍ"
+          value={310.2}
+          change="+4.1%"
+          changeType="decrease"
+          changeLabel="tăng nhẹ so với dự kiến"
+          icon={TrendingDown}
+          prefix="$"
+          suffix="M"
+          tooltip="Chi phí vận hành và tài trợ ngân quỹ khẩn cấp phát sinh trong kỳ."
+        />
 
-        {/* KPI 4: Net Profit */}
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800/80 rounded-2xl p-6 shadow-sm dark:shadow-xl relative overflow-hidden group hover:border-indigo-500/40 dark:hover:border-indigo-500/40 transition-all duration-300">
-          <div className="absolute left-0 top-0 bottom-0 w-1 bg-indigo-500" />
-          <div className="flex justify-between items-start mb-4">
-            <span className="text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-widest">
-              LỢI NHUẬN RÒNG
-            </span>
-            <div className="p-2 rounded-xl bg-indigo-500/5 text-indigo-500 border border-indigo-500/10">
-              <DollarSign size={15} />
-            </div>
-          </div>
-          <div className="flex flex-col">
-            <span className="text-2xl md:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight font-mono">
-              $532.3M
-            </span>
-            <div className="flex items-center gap-1.5 mt-2 text-[10px] text-slate-500 dark:text-slate-400 font-medium">
-              <span className="text-emerald-500 flex items-center font-bold">
-                <ArrowUpRight size={12} />
-                +15.8%
-              </span>
-              <span>vượt mục tiêu quý II</span>
-            </div>
-          </div>
-        </div>
+        <MetricCard
+          title="LỢI NHUẬN RÒNG"
+          value={532.3}
+          change="+15.8%"
+          changeType="increase"
+          changeLabel="vượt mục tiêu quý II"
+          icon={DollarSign}
+          prefix="$"
+          suffix="M"
+          tooltip="Tổng thu nhập ròng giữ lại dùng cho quỹ an toàn dự phòng thanh khoản liên danh."
+        />
       </div>
 
       {/* 3. Third-layer grid: Chart Comparison & Donut Allocation */}
@@ -280,7 +231,7 @@ export const DashboardFinancial: React.FC<DashboardFinancialProps> = ({ darkMode
           </div>
 
           <div className="h-80 w-full font-mono text-[10px]">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height={320}>
               <ComposedChart data={financialTrendsData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
                 <defs>
                   <linearGradient id="reves-rev-grad" x1="0" y1="0" x2="0" y2="1">
@@ -369,7 +320,7 @@ export const DashboardFinancial: React.FC<DashboardFinancialProps> = ({ darkMode
           </div>
 
           <div className="h-44 w-full relative">
-            <ResponsiveContainer width="100%" height="100%">
+            <ResponsiveContainer width="100%" height={176}>
               <PieChart>
                 <Pie
                   data={allocationData}

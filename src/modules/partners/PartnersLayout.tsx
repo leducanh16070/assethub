@@ -1,62 +1,65 @@
 import React, { useState, useEffect } from 'react';
 import { Outlet, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { Users, Plus, List, FolderGit2, BarChart3, Handshake } from 'lucide-react';
+import { Users, Plus, List, FolderGit2, BarChart3, Handshake, DollarSign } from 'lucide-react';
 import { Partner, JointProject } from './types';
 import { initialPartners, initialProjects } from './mockData';
+import { useAuth } from '../../context/AuthContext';
+import api from '../../services/api';
+
+import { useHybridData } from '../../hooks/useHybridData';
 
 export const PartnersLayout: React.FC = () => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { user } = useAuth();
 
-  // Load from localStorage or initial
-  const [partners, setPartners] = useState<Partner[]>(() => {
-    try {
-      const saved = localStorage.getItem('partners_data');
-      return saved ? JSON.parse(saved) : initialPartners;
-    } catch {
-      return initialPartners;
-    }
-  });
+  const [projects, setProjects] = useState<JointProject[]>(initialProjects);
 
-  const [projects, setProjects] = useState<JointProject[]>(() => {
-    try {
-      const saved = localStorage.getItem('projects_data');
-      return saved ? JSON.parse(saved) : initialProjects;
-    } catch {
-      return initialProjects;
-    }
-  });
-
-  // Keep state synchronized
-  useEffect(() => {
-    localStorage.setItem('partners_data', JSON.stringify(partners));
-  }, [partners]);
-
-  useEffect(() => {
-    localStorage.setItem('projects_data', JSON.stringify(projects));
-  }, [projects]);
+  // Sync state with back-end REST endpoints using useHybridData
+  const { 
+    data: partners, 
+    loading, 
+    isOfflineMode, 
+    createItem, 
+    updateItem, 
+    deleteItem, 
+    refetch: loadPartnersData 
+  } = useHybridData<Partner>('partners', { realtime: true, fallbackData: initialPartners });
 
   // Operational mutators
-  const handleAddPartner = (newPartner: Omit<Partner, 'id'>) => {
-    const nextId = `PT-${String(partners.length + 1).padStart(2, '0')}`;
-    const insertPartner: Partner = {
-      ...newPartner,
-      id: nextId
-    };
-    setPartners(prev => [insertPartner, ...prev]);
+  const handleAddPartner = async (newPartner: Omit<Partner, 'id'>) => {
+    if (!user) return;
+    try {
+      await createItem({
+        ...newPartner,
+        requesterId: user.id
+      } as any);
+    } catch (err) {
+      console.error("Failed adding partner through hybrid system", err);
+    }
+  };
 
-    // If there is an associated main project inside the model, additionally register it as a joint project
-    if (newPartner.project) {
-      const newProj: JointProject = {
-        id: `PRJ-${String(projects.length + 1).padStart(2, '0')}`,
-        name: newPartner.project,
-        description: `Dự án ban đầu được liên kết khi đăng ký đối tác ${newPartner.name}.`,
-        partnerName: newPartner.name,
-        timeline: "Q3 2026",
-        progress: newPartner.progress || 10,
-        status: "Đang chạy"
-      };
-      setProjects(prev => [newProj, ...prev]);
+  const handleDeletePartner = async (id: string) => {
+    if (!user) return;
+    try {
+      await deleteItem(id);
+    } catch (err) {
+      console.error("Failed deleting partner from hybrid system", err);
+    }
+  };
+
+  const handleUpdatePartnerStatus = async (id: string, nextStatus: Partner['status']) => {
+    if (!user) return;
+    try {
+      const existing = partners.find(p => p.id === id);
+      if (!existing) return;
+      await updateItem(id, {
+        ...existing,
+        status: nextStatus,
+        requesterId: user.id
+      });
+    } catch (err) {
+      console.error("Failed updating partner status in hybrid system", err);
     }
   };
 
@@ -67,30 +70,10 @@ export const PartnersLayout: React.FC = () => {
       id: nextId
     };
     setProjects(prev => [insertProj, ...prev]);
-
-    // Also update associated partners if they exist
-    setPartners(prev => prev.map(p => {
-      if (p.name === newProj.partnerName) {
-        return {
-          ...p,
-          project: newProj.name,
-          progress: newProj.progress
-        };
-      }
-      return p;
-    }));
-  };
-
-  const handleDeletePartner = (id: string) => {
-    setPartners(prev => prev.filter(p => p.id !== id));
   };
 
   const handleDeleteProject = (id: string) => {
     setProjects(prev => prev.filter(prj => prj.id !== id));
-  };
-
-  const handleUpdatePartnerStatus = (id: string, nextStatus: Partner['status']) => {
-    setPartners(prev => prev.map(p => p.id === id ? { ...p, status: nextStatus } : p));
   };
 
   // Tab configurations
@@ -99,6 +82,7 @@ export const PartnersLayout: React.FC = () => {
     { name: 'Thêm đối tác mới', path: '/partners/add', icon: Plus },
     { name: 'Dự án hợp tác', path: '/partners/projects', icon: FolderGit2 },
     { name: 'Báo cáo hợp tác', path: '/partners/reports', icon: BarChart3 },
+    { name: 'Hoa hồng đối tác', path: '/partners/commissions', icon: DollarSign },
   ];
 
   return (
@@ -110,6 +94,11 @@ export const PartnersLayout: React.FC = () => {
           <h1 className="text-3xl font-black text-slate-900 dark:text-white mt-1 uppercase tracking-tight flex items-center gap-3">
             <Handshake className="text-[#0097A7]" size={28} />
             Mạng lưới Đối tác
+            {isOfflineMode && (
+              <span className="text-xs bg-amber-100 text-amber-800 px-2 py-0.5 rounded font-mono font-bold animate-pulse normal-case tracking-normal">
+                Dữ liệu cục bộ
+              </span>
+            )}
           </h1>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1 max-w-2xl leading-relaxed">
             Hệ sinh thái chiến lược liên kết chiều sâu. Giám sát các hiệp ước liên doanh, kiểm thử tích hợp công nghệ mã hóa và kiểm toán tuân thủ khung pháp lý hoạt động.
@@ -156,15 +145,23 @@ export const PartnersLayout: React.FC = () => {
 
       {/* Render sub route content and inject master context */}
       <div className="mt-6">
-        <Outlet context={{
-          partners,
-          projects,
-          onAddPartner: handleAddPartner,
-          onAddProject: handleAddProject,
-          onDeletePartner: handleDeletePartner,
-          onDeleteProject: handleDeleteProject,
-          onUpdateStatus: handleUpdatePartnerStatus
-        }} />
+        {loading ? (
+          <div className="py-20 text-center space-y-3">
+            <div className="w-8 h-8 border-3 border-[#0097A7] border-t-transparent rounded-full animate-spin mx-auto" />
+            <span className="text-xs text-slate-450 font-mono tracking-widest uppercase">Đang đồng bộ mạng lưới đối tác...</span>
+          </div>
+        ) : (
+          <Outlet context={{
+            partners,
+            projects,
+            onAddPartner: handleAddPartner,
+            onAddProject: handleAddProject,
+            onDeletePartner: handleDeletePartner,
+            onDeleteProject: handleDeleteProject,
+            onUpdateStatus: handleUpdatePartnerStatus,
+            onReloadPartner: loadPartnersData
+          }} />
+        )}
       </div>
     </div>
   );

@@ -47,8 +47,8 @@ export const Register: React.FC = () => {
       await register(name.trim(), email.trim(), password);
       setSuccess(true);
       setTimeout(() => {
-        navigate('/login');
-      }, 2000); // 2000ms transition to sign-in page allows user to read success message
+        navigate(`/verify-email?email=${encodeURIComponent(email.trim())}`);
+      }, 2000); // 2000ms transition to OTP verification page
     } catch (err: any) {
       setError(err?.message || 'Có lỗi trong việc khởi tạo tài khoản mới.');
     } finally {
@@ -73,7 +73,7 @@ export const Register: React.FC = () => {
             TẠO TÀI KHOẢN MỚI
           </h1>
           <p className="text-xs text-slate-400 dark:text-slate-500 font-mono tracking-wider uppercase mt-1">
-            Gửi yêu cầu gia nhập mạng lưới ASSET HUB
+            Gửi yêu cầu gia nhập mạng lưới PLUTUS
           </p>
         </div>
 
@@ -91,9 +91,12 @@ export const Register: React.FC = () => {
               </div>
               <div>
                 <h3 className="text-lg font-bold text-slate-900 dark:text-white">Đăng Ký Thành Công!</h3>
-                <p className="text-xs text-slate-400 dark:text-slate-500 mt-2">
-                  Tài khoản của bạn đã được lưu trữ an toàn vào hệ thống. Đang chuyển hướng về trang đăng nhập...
+                <p className="text-xs text-slate-500 dark:text-slate-400 mt-2 leading-relaxed">
+                  Hồ sơ tài khoản đã được tạo. Hệ thống đã gửi một email chứa mã xác thực OTP kích hoạt.
                 </p>
+                <div className="mt-4 px-4 py-2 bg-slate-50 dark:bg-slate-950/60 rounded-xl inline-block max-w-[280px]">
+                  <span className="text-[10px] text-slate-400 font-mono">ĐANG CHUYỂN HƯỚNG SANG MÀN HÌNH NHẬP MÃ...</span>
+                </div>
               </div>
             </motion.div>
           ) : (

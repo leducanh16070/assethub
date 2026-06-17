@@ -186,8 +186,8 @@ export const Projects: React.FC = () => {
 
       {/* DETAILED PROJECT MODAL VIEW */}
       {detailedProject && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-915 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-915 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
             
             <div className="p-6 bg-slate-50 dark:bg-slate-905 border-b border-slate-200/50 dark:border-slate-800/40 flex justify-between items-center">
               <div className="flex gap-3 items-center">
@@ -267,8 +267,8 @@ export const Projects: React.FC = () => {
 
       {/* REGISTER NEW JOINT PROJECT MODAL */}
       {isAddOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-slate-915 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-white dark:bg-slate-915 border border-slate-200 dark:border-slate-800 rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative animate-scaleUp text-slate-850 dark:text-slate-100 max-h-[90vh] overflow-y-auto">
             
             <div className="p-6 bg-slate-50 dark:bg-slate-905 border-b border-slate-200/50 dark:border-slate-800/40 flex justify-between items-center">
               <span className="text-md font-black text-slate-900 dark:text-white uppercase tracking-wider block">Thiết lập sáng kiến mới</span>

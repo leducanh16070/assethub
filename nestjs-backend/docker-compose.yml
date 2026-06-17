@@ -1,0 +1,96 @@
+version: '3.8'
+
+services:
+  # 1. PostgreSQL Database Service
+  postgres:
+    image: postgres:15-alpine
+    container_name: assethub_db_prod
+    environment:
+      POSTGRES_USER: assethub_admin
+      POSTGRES_PASSWORD: SecureDbPassword123!
+      POSTGRES_DB: assethub_prod
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_prod:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U assethub_admin -d assethub_prod"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - assethub-network-prod
+
+  # 2. Redis Session & Rate Limiting Cache
+  redis:
+    image: redis:7-alpine
+    container_name: assethub_redis_prod
+    command: redis-server --requirepass SecureRedisPassword456!
+    ports:
+      - "6379:6379"
+    volumes:
+      - redisdata_prod:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - assethub-network-prod
+
+  # 3. NestJS Application Container
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: assethub_backend_prod
+    environment:
+      - PORT=3001
+      - NODE_ENV=production
+      - GLOBAL_PREFIX=api
+      - API_VERSION=v1
+      - ALLOWED_CORS_ORIGINS=http://localhost:3000
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USERNAME=assethub_admin
+      - DB_PASSWORD=SecureDbPassword123!
+      - DB_DATABASE=assethub_prod
+      - DB_SSL=false
+      - DB_SYNCHRONIZE=false
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_PASSWORD=SecureRedisPassword456!
+      - REDIS_DB=0
+      - JWT_SECRET=super_secret_high_entropy_passphrase_32_chars_or_more_security
+      - JWT_ACCESS_EXPIRATION=15m
+      - JWT_REFRESH_EXPIRATION=7d
+      - CRYPTO_KEY=0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      - CRYPTO_IV_LENGTH=16
+      - LDAP_ENABLED=false
+      - RATE_LIMIT_TTL=60
+      - RATE_LIMIT_LIMIT=100
+      - SENSITIVE_API_TTL=60
+      - SENSITIVE_API_LIMIT=10
+      - BANKING_MOCK_ENABLED=true
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: always
+    networks:
+      - assethub-network-prod
+
+volumes:
+  pgdata_prod:
+    driver: local
+  redisdata_prod:
+    driver: local
+
+networks:
+  assethub-network-prod:
+    driver: bridge

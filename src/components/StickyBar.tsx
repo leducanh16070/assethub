@@ -47,8 +47,8 @@ export const StickyBar: React.FC<StickyBarProps> = ({
   return (
     <div
       id="custom-sticky-taskbar"
-      className={`sticky top-0 z-30 backdrop-blur-md bg-white/75 dark:bg-slate-950/75 border-b border-slate-200/80 dark:border-slate-800/80 -mx-6 md:-mx-10 px-6 md:px-10 transition-all duration-300 w-full ${
-        compact ? 'py-3 mb-5' : 'py-4 md:py-5 mb-8 -mt-6 md:-mt-10'
+      className={`relative z-10 bg-white/60 dark:bg-slate-950/40 backdrop-blur-xs border-b border-slate-200/80 dark:border-slate-800/80 -mx-6 md:-mx-10 px-6 md:px-10 transition-all duration-300 w-full ${
+        compact ? 'py-3 mb-5' : 'py-4 md:py-5 mb-8'
       } ${className}`}
     >
       <div className="max-w-7xl mx-auto flex flex-col gap-4">
